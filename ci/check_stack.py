@@ -12,8 +12,8 @@ import time
 import urllib.error
 import urllib.request
 
-APP_GROUPS = {"app-drive", "app-push", "app-fit", "app-flow", "app-calendar", "app-teams"}
-OIDC_SLUGS = ("everdrive", "everpush", "everfit", "everflow")
+APP_GROUPS = {"app-drive", "app-push", "app-fit", "app-flow", "app-spam", "app-calendar", "app-teams"}
+OIDC_SLUGS = ("everdrive", "everpush", "everfit", "everflow", "everspam")
 # username or e-mail of the administrator, both accepted by the identification stage
 LOGIN = os.environ.get("EVERID_ADMIN_LOGIN", "aptul")
 

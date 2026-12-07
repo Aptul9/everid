@@ -30,7 +30,7 @@ jobs:
           import os, secrets
           values = {n: secrets.token_urlsafe(36) for n in (
               'PG_PASS', 'AUTHENTIK_SECRET_KEY', 'EVERID_ADMIN_PASSWORD',
-              'OIDC_SECRET_EVERDRIVE', 'OIDC_SECRET_EVERPUSH', 'OIDC_SECRET_EVERFIT', 'OIDC_SECRET_EVERFLOW')}
+              'OIDC_SECRET_EVERDRIVE', 'OIDC_SECRET_EVERPUSH', 'OIDC_SECRET_EVERFIT', 'OIDC_SECRET_EVERFLOW', 'OIDC_SECRET_EVERSPAM')}
           values['AUTHENTIK_BOOTSTRAP_PASSWORD'] = values['EVERID_ADMIN_PASSWORD']
           ci = os.path.join(os.environ['RUNNER_TEMP'], 'everid')
           os.makedirs(ci, exist_ok=True)
@@ -107,8 +107,9 @@ jobs:
           OIDC_SECRET_EVERPUSH: ${{ secrets.OIDC_SECRET_EVERPUSH }}
           OIDC_SECRET_EVERFIT: ${{ secrets.OIDC_SECRET_EVERFIT }}
           OIDC_SECRET_EVERFLOW: ${{ secrets.OIDC_SECRET_EVERFLOW }}
+          OIDC_SECRET_EVERSPAM: ${{ secrets.OIDC_SECRET_EVERSPAM }}
         run: |
-          for n in PG_PASS AUTHENTIK_SECRET_KEY EVERID_ADMIN_PASSWORD OIDC_SECRET_EVERDRIVE OIDC_SECRET_EVERPUSH OIDC_SECRET_EVERFIT OIDC_SECRET_EVERFLOW; do
+          for n in PG_PASS AUTHENTIK_SECRET_KEY EVERID_ADMIN_PASSWORD OIDC_SECRET_EVERDRIVE OIDC_SECRET_EVERPUSH OIDC_SECRET_EVERFIT OIDC_SECRET_EVERFLOW OIDC_SECRET_EVERSPAM; do
             test -n "${!n}" || { echo "missing secret $n" >&2; exit 1; }
           done
           umask 077
@@ -122,6 +123,7 @@ jobs:
             printf 'OIDC_SECRET_EVERPUSH=%s\n' "$OIDC_SECRET_EVERPUSH"
             printf 'OIDC_SECRET_EVERFIT=%s\n' "$OIDC_SECRET_EVERFIT"
             printf 'OIDC_SECRET_EVERFLOW=%s\n' "$OIDC_SECRET_EVERFLOW"
+            printf 'OIDC_SECRET_EVERSPAM=%s\n' "$OIDC_SECRET_EVERSPAM"
           } > environment.new
           ssh "$TARGET" 'install -d -m 700 /opt/everid'
           scp release.tar.gz environment.new "$TARGET:/opt/everid/"
@@ -131,6 +133,6 @@ jobs:
         run: |
           curl --fail --silent --show-error -o /dev/null https://id.everbright.it/-/health/live/
           curl --fail --silent --show-error -L https://id.everbright.it/ | grep -q '<title>Everbright</title>'
-          for slug in everdrive everpush everfit everflow; do
+          for slug in everdrive everpush everfit everflow everspam; do
             curl --fail --silent --show-error -o /dev/null "https://id.everbright.it/application/o/$slug/.well-known/openid-configuration"
           done

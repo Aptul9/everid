@@ -28,7 +28,7 @@ PG_PASS=$(gen)
 AUTHENTIK_SECRET_KEY=$(gen)$(gen)
 ADMIN=$(gen | cut -c1-24)
 declare -A OIDC
-for app in everdrive everpush everfit everflow; do OIDC[$app]=$(gen)$(gen); done
+for app in everdrive everpush everfit everflow everspam; do OIDC[$app]=$(gen)$(gen); done
 
 put everid PG_PASS "$PG_PASS"
 put everid AUTHENTIK_SECRET_KEY "$AUTHENTIK_SECRET_KEY"
@@ -37,16 +37,19 @@ put everid OIDC_SECRET_EVERDRIVE "${OIDC[everdrive]}"
 put everid OIDC_SECRET_EVERPUSH "${OIDC[everpush]}"
 put everid OIDC_SECRET_EVERFIT "${OIDC[everfit]}"
 put everid OIDC_SECRET_EVERFLOW "${OIDC[everflow]}"
+put everid OIDC_SECRET_EVERSPAM "${OIDC[everspam]}"
 put everid DEPLOY_HOST "$HOST"
 put everid DEPLOY_USER root
 put everid DEPLOY_KNOWN_HOSTS "$known"
 gh secret set DEPLOY_SSH_KEY -R "$OWNER/everid" < "$KEY" > /dev/null && echo "set everid DEPLOY_SSH_KEY"
 
-for app in everdrive everpush everfit everflow; do
-  put "$app" OIDC_CLIENT_ID "$app"
-  put "$app" OIDC_CLIENT_SECRET "${OIDC[$app]}"
-  gh variable set OIDC_ISSUER -R "$OWNER/$app" -b "https://id.everbright.it/application/o/$app/" > /dev/null
-  echo "set $app variable OIDC_ISSUER"
+declare -A REPO=([everdrive]=everdrive [everpush]=everpush [everfit]=everfit [everflow]=everflow [everspam]=ever-spammer)
+for app in everdrive everpush everfit everflow everspam; do
+  repo=${REPO[$app]}
+  put "$repo" OIDC_CLIENT_ID "$app"
+  put "$repo" OIDC_CLIENT_SECRET "${OIDC[$app]}"
+  gh variable set OIDC_ISSUER -R "$OWNER/$repo" -b "https://id.everbright.it/application/o/$app/" > /dev/null
+  echo "set $repo variable OIDC_ISSUER"
 done
 
 {
@@ -57,10 +60,10 @@ done
   printf '| Admin password | `%s` (initial; changes in EverID are not reflected here) |\n' "$ADMIN"
   printf '| Postgres password | `%s` |\n' "$PG_PASS"
   printf '| AUTHENTIK_SECRET_KEY | `%s` |\n' "$AUTHENTIK_SECRET_KEY"
-  for app in everdrive everpush everfit everflow; do
+  for app in everdrive everpush everfit everflow everspam; do
     printf '| OIDC client `%s` secret | `%s` |\n' "$app" "${OIDC[$app]}"
   done
-  printf '| GitHub `Aptul9/everid` | secrets PG_PASS, AUTHENTIK_SECRET_KEY, EVERID_ADMIN_PASSWORD, OIDC_SECRET_EVERDRIVE/EVERPUSH/EVERFIT/EVERFLOW, DEPLOY_HOST, DEPLOY_USER=root, DEPLOY_SSH_KEY (`vm-arm-samuele`), DEPLOY_KNOWN_HOSTS |\n'
+  printf '| GitHub `Aptul9/everid` | secrets PG_PASS, AUTHENTIK_SECRET_KEY, EVERID_ADMIN_PASSWORD, OIDC_SECRET_EVERDRIVE/EVERPUSH/EVERFIT/EVERFLOW/EVERSPAM, DEPLOY_HOST, DEPLOY_USER=root, DEPLOY_SSH_KEY (`vm-arm-samuele`), DEPLOY_KNOWN_HOSTS |\n'
   printf '| App repos everdrive, everpush, everfit, everflow | secrets OIDC_CLIENT_ID (= slug), OIDC_CLIENT_SECRET; variable OIDC_ISSUER |\n'
   printf '| Runtime | `/opt/everid` (`.env` 600, `postgres/`, `data/`, `backups/`), Caddy `127.0.0.1:4451`, outpost `172.17.0.1:9000`, sslh backup `/etc/sslh.cfg.pre-everid` |\n'
 } >> "$LOCKBOX"
