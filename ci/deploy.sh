@@ -61,7 +61,7 @@ systemctl daemon-reload
 
 # Public checks: DNS, certificate, server, and the blueprint (applied by the worker in the background).
 curl --fail --silent --show-error --retry 24 --retry-delay 5 --retry-all-errors --max-time 15 -o /dev/null https://id.everbright.it/-/health/live/
-for slug in everdrive everpush everfit everflow; do
+for slug in everdrive everpush everfit everflow everspam; do
   curl --fail --silent --show-error --retry 36 --retry-delay 5 --retry-all-errors --max-time 15 \
     "https://id.everbright.it/application/o/$slug/.well-known/openid-configuration" \
     | grep -q "\"issuer\": *\"https://id.everbright.it/application/o/$slug/\""

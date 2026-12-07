@@ -146,6 +146,10 @@ entries:
     identifiers:
       name: app-flow
   - model: authentik_core.group
+    id: app-spam
+    identifiers:
+      name: app-spam
+  - model: authentik_core.group
     id: app-calendar
     identifiers:
       name: app-calendar
@@ -179,6 +183,7 @@ entries:
         - !KeyOf app-push
         - !KeyOf app-fit
         - !KeyOf app-flow
+        - !KeyOf app-spam
         - !KeyOf app-calendar
         - !KeyOf app-teams
   # Built-in akadmin gets a bootstrap password (so the initial-setup flow stays closed), then is disabled.
@@ -343,6 +348,47 @@ entries:
     identifiers:
       target: !KeyOf everflow-app
       group: !KeyOf app-flow
+    attrs:
+      order: 0
+
+  # ever-spammer signs in through its own form (flow executor), so the authorization
+  # redirect URI is registered but never opened by a browser.
+  - model: authentik_providers_oauth2.oauth2provider
+    id: everspam-provider
+    identifiers:
+      name: EverSpam
+    attrs:
+      authorization_flow: !Context flow_authz
+      invalidation_flow: !Context flow_invalid
+      client_type: confidential
+      grant_types: [authorization_code]
+      client_id: everspam
+      client_secret: !Env [OIDC_SECRET_EVERSPAM, null]
+      redirect_uris:
+        - {matching_mode: strict, url: "https://spam.everbright.it/api/auth/callback", redirect_uri_type: authorization}
+        - {matching_mode: strict, url: "https://spam.everbright.it/", redirect_uri_type: logout}
+      sub_mode: hashed_user_id
+      issuer_mode: per_provider
+      include_claims_in_id_token: true
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+  - model: authentik_core.application
+    id: everspam-app
+    identifiers:
+      slug: everspam
+    attrs:
+      name: EverSpam
+      provider: !KeyOf everspam-provider
+      meta_launch_url: https://spam.everbright.it/
+      open_in_new_tab: true
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf everspam-app
+      group: !KeyOf app-spam
     attrs:
       order: 0
 
