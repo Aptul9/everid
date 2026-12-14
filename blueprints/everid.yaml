@@ -157,6 +157,10 @@ entries:
     id: app-teams
     identifiers:
       name: app-teams
+  - model: authentik_core.group
+    id: app-meridian
+    identifiers:
+      name: app-meridian
 
   # Administrator. Password set only on creation; later changes happen in EverID.
   - model: authentik_core.user
@@ -186,6 +190,7 @@ entries:
         - !KeyOf app-spam
         - !KeyOf app-calendar
         - !KeyOf app-teams
+        - !KeyOf app-meridian
   # Built-in akadmin gets a bootstrap password (so the initial-setup flow stays closed), then is disabled.
   - model: authentik_core.user
     state: present
@@ -447,6 +452,33 @@ entries:
     attrs:
       order: 0
 
+  - model: authentik_providers_proxy.proxyprovider
+    id: meridian-provider
+    identifiers:
+      name: Meridian
+    attrs:
+      authorization_flow: !Context flow_authz
+      invalidation_flow: !Context flow_invalid
+      mode: forward_single
+      external_host: https://meridian.everbright.it
+      access_token_validity: hours=24
+  - model: authentik_core.application
+    id: meridian-app
+    identifiers:
+      slug: meridian
+    attrs:
+      name: Meridian
+      provider: !KeyOf meridian-provider
+      meta_launch_url: https://meridian.everbright.it/
+      open_in_new_tab: true
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf meridian-app
+      group: !KeyOf app-meridian
+    attrs:
+      order: 0
+
   - model: authentik_outposts.outpost
     identifiers:
       managed: goauthentik.io/outposts/embedded
@@ -454,6 +486,7 @@ entries:
       providers:
         - !KeyOf calendar-provider
         - !KeyOf teams-provider
+        - !KeyOf meridian-provider
       # without it the outpost sends browsers to http://localhost/application/o/authorize/
       config:
         authentik_host: https://id.everbright.it
