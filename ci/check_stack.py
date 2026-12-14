@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-APP_GROUPS = {"app-drive", "app-push", "app-fit", "app-flow", "app-spam", "app-calendar", "app-teams"}
+APP_GROUPS = {"app-drive", "app-push", "app-fit", "app-flow", "app-spam", "app-calendar", "app-teams", "app-meridian"}
 OIDC_SLUGS = ("everdrive", "everpush", "everfit", "everflow", "everspam")
 # username or e-mail of the administrator, both accepted by the identification stage
 LOGIN = os.environ.get("EVERID_ADMIN_LOGIN", "aptul")
@@ -105,7 +105,7 @@ def main():
     print("brand", brand["branding_title"], "login flow", LOGIN_FLOW, repr(flow["title"]), len(bindings), "stages")
 
     apps = {a["slug"]: a for a in client.json("/api/v3/core/applications/?page_size=100&superuser_full_list=true")["results"]}
-    for slug in OIDC_SLUGS + ("calendar", "teams"):
+    for slug in OIDC_SLUGS + ("calendar", "teams", "meridian"):
         assert slug in apps, f"application {slug} missing"
         bindings = client.json(f"/api/v3/policies/bindings/?target={apps[slug]['pk']}")["results"]
         bound = {b["group_obj"]["name"] for b in bindings if b.get("group_obj")}
@@ -120,7 +120,7 @@ def main():
 
     outpost = client.json("/api/v3/outposts/instances/?managed__iexact=goauthentik.io/outposts/embedded")["results"][0]
     names = sorted(outpost["providers_obj"][i]["name"] for i in range(len(outpost["providers_obj"])))
-    assert names == ["OE Copilot", "TeamsRelay"], names
+    assert names == ["Meridian", "OE Copilot", "TeamsRelay"], names
     print("embedded outpost", names)
     host = outpost["config"].get("authentik_host")
     assert host == "https://id.everbright.it", host
