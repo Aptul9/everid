@@ -66,14 +66,25 @@ for slug in everdrive everpush everfit everflow everspam; do
     "https://id.everbright.it/application/o/$slug/.well-known/openid-configuration" \
     | grep -q "\"issuer\": *\"https://id.everbright.it/application/o/$slug/\""
 done
-# Forward auth from the docker0 address, as the app Caddy containers call it.
-# The embedded outpost learns the proxy providers some seconds after the blueprint: 404 until then.
-for _ in $(seq 1 36); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Host: calendar.everbright.it' -H 'X-Forwarded-Proto: https' \
-    -H 'X-Forwarded-Uri: /' -H 'X-Forwarded-Method: GET' http://172.17.0.1:9000/outpost.goauthentik.io/auth/caddy)
-  case "$code" in 302|401) break ;; esac
+# The worker applies a changed blueprint in the background; until it commits, the previous one is live.
+want=$(sha512sum "$NEXT/blueprints/everid.yaml" | cut -d' ' -f1)
+for _ in $(seq 1 120); do
+  applied=$(docker exec everid-postgresql-1 psql -U authentik -At -F ' ' \
+    -c "select last_applied_hash, status from authentik_blueprints_blueprintinstance where path = 'custom/everid.yaml'")
+  if test "$applied" = "$want successful"; then break; fi
   sleep 5
 done
-case "$code" in 302|401) ;; *) echo "forward auth returned $code" >&2; exit 1 ;; esac
+test "$applied" = "$want successful" || { echo "blueprint not applied, status: ${applied##* }" >&2; exit 1; }
+# Forward auth from the docker0 address, as the app Caddy containers call it.
+# The embedded outpost learns the proxy providers some seconds after the blueprint: 404 until then.
+for host in $(sed -n 's|^ *external_host: https://||p' "$NEXT/blueprints/everid.yaml"); do
+  for _ in $(seq 1 36); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Forwarded-Host: $host" -H 'X-Forwarded-Proto: https' \
+      -H 'X-Forwarded-Uri: /' -H 'X-Forwarded-Method: GET' http://172.17.0.1:9000/outpost.goauthentik.io/auth/caddy)
+    case "$code" in 302|401) break ;; esac
+    sleep 5
+  done
+  case "$code" in 302|401) echo "forward auth $host: $code" ;; *) echo "forward auth $host returned $code" >&2; exit 1 ;; esac
+done
 compose logs --tail 10 server worker
 echo "Deployment complete: $RELEASE"

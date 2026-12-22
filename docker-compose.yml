@@ -40,6 +40,8 @@ x-authentik: &authentik
 services:
   postgresql:
     image: docker.io/library/postgres:16.16-alpine
+    # JIT compiles the provider query for 2 s on every run (15 ms without): a blueprint took 10 minutes to apply.
+    command: [postgres, -c, jit=off]
     environment:
       POSTGRES_DB: authentik
       POSTGRES_USER: authentik
