@@ -161,6 +161,10 @@ entries:
     id: app-meridian
     identifiers:
       name: app-meridian
+  - model: authentik_core.group
+    id: app-omniroute
+    identifiers:
+      name: app-omniroute
 
   # Administrator. Password set only on creation; later changes happen in EverID.
   - model: authentik_core.user
@@ -191,6 +195,7 @@ entries:
         - !KeyOf app-calendar
         - !KeyOf app-teams
         - !KeyOf app-meridian
+        - !KeyOf app-omniroute
   # Built-in akadmin gets a bootstrap password (so the initial-setup flow stays closed), then is disabled.
   - model: authentik_core.user
     state: present
@@ -479,6 +484,33 @@ entries:
     attrs:
       order: 0
 
+  - model: authentik_providers_proxy.proxyprovider
+    id: omniroute-provider
+    identifiers:
+      name: OmniRoute
+    attrs:
+      authorization_flow: !Context flow_authz
+      invalidation_flow: !Context flow_invalid
+      mode: forward_single
+      external_host: https://omniroute.everbright.it
+      access_token_validity: hours=24
+  - model: authentik_core.application
+    id: omniroute-app
+    identifiers:
+      slug: omniroute
+    attrs:
+      name: OmniRoute
+      provider: !KeyOf omniroute-provider
+      meta_launch_url: https://omniroute.everbright.it/
+      open_in_new_tab: true
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf omniroute-app
+      group: !KeyOf app-omniroute
+    attrs:
+      order: 0
+
   - model: authentik_outposts.outpost
     identifiers:
       managed: goauthentik.io/outposts/embedded
@@ -487,6 +519,7 @@ entries:
         - !KeyOf calendar-provider
         - !KeyOf teams-provider
         - !KeyOf meridian-provider
+        - !KeyOf omniroute-provider
       # without it the outpost sends browsers to http://localhost/application/o/authorize/
       config:
         authentik_host: https://id.everbright.it
