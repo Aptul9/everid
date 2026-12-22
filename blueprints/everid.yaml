@@ -182,6 +182,7 @@ entries:
           locale: it
   - model: authentik_core.user
     state: present
+    id: owner
     identifiers:
       username: aptul
     attrs:
@@ -511,6 +512,34 @@ entries:
     attrs:
       order: 0
 
+  # Bound to one account, not to a group: a group would let any new member in.
+  - model: authentik_providers_proxy.proxyprovider
+    id: zurich-provider
+    identifiers:
+      name: Zurich
+    attrs:
+      authorization_flow: !Context flow_authz
+      invalidation_flow: !Context flow_invalid
+      mode: forward_single
+      external_host: https://zurich.everbright.it
+      access_token_validity: hours=24
+  - model: authentik_core.application
+    id: zurich-app
+    identifiers:
+      slug: zurich
+    attrs:
+      name: Zurich
+      provider: !KeyOf zurich-provider
+      meta_launch_url: https://zurich.everbright.it/
+      open_in_new_tab: true
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf zurich-app
+      user: !KeyOf owner
+    attrs:
+      order: 0
+
   - model: authentik_outposts.outpost
     identifiers:
       managed: goauthentik.io/outposts/embedded
@@ -520,6 +549,7 @@ entries:
         - !KeyOf teams-provider
         - !KeyOf meridian-provider
         - !KeyOf omniroute-provider
+        - !KeyOf zurich-provider
       # without it the outpost sends browsers to http://localhost/application/o/authorize/
       config:
         authentik_host: https://id.everbright.it
