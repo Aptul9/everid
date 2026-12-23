@@ -522,7 +522,7 @@ entries:
       invalidation_flow: !Context flow_invalid
       mode: forward_single
       external_host: https://zurich.everbright.it
-      access_token_validity: hours=24
+      access_token_validity: days=7
   - model: authentik_core.application
     id: zurich-app
     identifiers:
