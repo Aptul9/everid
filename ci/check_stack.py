@@ -113,15 +113,10 @@ def main():
         assert len(bound) == 1 and bound <= APP_GROUPS, (slug, bound)
         print("application", slug, "->", bound.pop())
 
-    # Personal application: one user binding, and every other account is refused.
-    assert "zurich" in apps, "application zurich missing"
-    bindings = client.json(f"/api/v3/policies/bindings/?target={apps['zurich']['pk']}")["results"]
-    assert len(bindings) == 1 and bindings[0]["enabled"] and not bindings[0]["negate"], bindings
-    assert bindings[0]["user"] == me["pk"] and not bindings[0]["group"] and not bindings[0]["policy"], bindings
-    for user in client.json("/api/v3/core/users/?page_size=100")["results"]:
-        passing = client.json(f"/api/v3/core/applications/zurich/check_access/?for_user={user['pk']}")["passing"]
-        assert passing == (user["pk"] == me["pk"]), (user["username"], passing)
-        print("application zurich", user["username"], "allowed" if passing else "denied")
+    assert "zurich" not in apps, "application zurich still there"
+    proxies = {p["name"] for p in client.json("/api/v3/providers/proxy/?page_size=100")["results"]}
+    assert "Zurich" not in proxies, proxies
+    print("application zurich absent")
 
     # The model default is an empty list: without explicit grant types every login is refused.
     for slug in OIDC_SLUGS:
@@ -131,7 +126,7 @@ def main():
 
     outpost = client.json("/api/v3/outposts/instances/?managed__iexact=goauthentik.io/outposts/embedded")["results"][0]
     names = sorted(outpost["providers_obj"][i]["name"] for i in range(len(outpost["providers_obj"])))
-    assert names == ["Meridian", "OE Copilot", "OmniRoute", "TeamsRelay", "Zurich"], names
+    assert names == ["Meridian", "OE Copilot", "OmniRoute", "TeamsRelay"], names
     print("embedded outpost", names)
     host = outpost["config"].get("authentik_host")
     assert host == "https://id.everbright.it", host
